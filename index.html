@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ВидеоХостинг — смотрите популярные видео</title>
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts: Roboto -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f9f9f9;
+            color: #0f0f0f;
+        }
+
+        /* Header styles (YouTube-like) */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            height: 64px;
+            border-bottom: 1px solid #e5e5e5;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .logo-area:hover {
+            opacity: 0.9;
+        }
+        .logo-icon {
+            font-size: 28px;
+            color: #ff0000;
+        }
+        .logo-text {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .logo-text span {
+            color: #282828;
+            background: none;
+            -webkit-background-clip: unset;
+            font-weight: 500;
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            flex: 0 1 600px;
+            margin: 0 20px;
+        }
+        .search-bar input {
+            flex: 1;
+            padding: 8px 16px;
+            font-size: 16px;
+            border: 1px solid #cccccc;
+            border-radius: 40px 0 0 40px;
+            outline: none;
+            transition: 0.1s;
+            font-family: inherit;
+        }
+        .search-bar input:focus {
+            border-color: #1c62b9;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .search-bar button {
+            background-color: #f0f0f0;
+            border: 1px solid #cccccc;
+            border-left: none;
+            border-radius: 0 40px 40px 0;
+            padding: 8px 20px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s;
+        }
+        .search-bar button:hover {
+            background-color: #e5e5e5;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .user-icon {
+            font-size: 32px;
+            color: #606060;
+            cursor: pointer;
+        }
+
+        /* main content */
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+
+        /* categories row (simple) */
+        .categories {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 12px;
+            margin-bottom: 28px;
+            border-bottom: 1px solid #e5e5e5;
+            white-space: nowrap;
+            scrollbar-width: thin;
+        }
+        .category-chip {
+            background-color: #e5e5e5;
+            padding: 8px 16px;
+            border-radius: 32px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .category-chip.active {
+            background-color: #0f0f0f;
+            color: white;
+        }
+        .category-chip:hover {
+            background-color: #d0d0d0;
+        }
+
+        /* results info */
+        .results-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .results-count {
+            font-size: 14px;
+            color: #606060;
+            font-weight: 500;
+        }
+
+        /* video grid */
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 28px 20px;
+        }
+
+        /* video card */
+        .video-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        .video-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+        }
+
+        .thumbnail-wrapper {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            background-color: #0000001a;
+        }
+        .thumbnail-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.2s;
+        }
+        .video-card:hover .thumbnail-img {
+            transform: scale(1.02);
+        }
+        .duration-badge {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background-color: rgba(0,0,0,0.8);
+            color: white;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 2px 6px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .card-info {
+            padding: 12px 12px 16px;
+        }
+        .video-title {
+            font-weight: 600;
+            font-size: 16px;
+            line-height: 1.4;
+            margin-bottom: 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            color: #0f0f0f;
+        }
+        .channel-name {
+            font-size: 14px;
+            color: #606060;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .channel-name i {
+            font-size: 14px;
+        }
+        .video-stats {
+            font-size: 13px;
+            color: #606060;
+            display: flex;
+            gap: 8px;
+        }
+
+        /* empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 24px;
+            color: #606060;
+        }
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        /* footer */
+        .footer {
+            margin-top: 48px;
+            border-top: 1px solid #e5e5e5;
+            padding: 24px 20px;
+            text-align: center;
+            font-size: 13px;
+            color: #707070;
+            background: white;
+        }
+
+        @media (max-width: 640px) {
+            .header {
+                padding: 0 12px;
+            }
+            .search-bar {
+                margin: 0 8px;
+            }
+            .search-bar input {
+                width: 120px;
+                font-size: 14px;
+            }
+            .logo-text {
+                font-size: 18px;
+            }
+            .video-grid {
+                gap: 16px;
+            }
+            .container {
+                padding: 16px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="logo-area" id="logoHome">
+        <i class="fab fa-youtube logo-icon"></i>
+        <div class="logo-text">Hatsu</span></div>
+    </div>
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Поиск видео...">
+        <button id="searchBtn"><i class="fas fa-search"></i></button>
+    </div>
+    <div class="user-menu">
+        <i class="fas fa-video user-icon" style="font-size: 22px;"></i>
+        <i class="fas fa-bell user-icon" style="font-size: 22px;"></i>
+        <i class="fas fa-user-circle user-icon"></i>
+    </div>
+</header>
+
+<div class="container">
+    <!-- Категории (декоративные + фильтр по категориям, упрощённо) -->
+    <div class="categories" id="categoriesList">
+        <div class="category-chip active" data-cat="all">Все</div>
+        <div class="category-chip" data-cat="music">Музыка</div>
+        <div class="category-chip" data-cat="tech">Технологии</div>
+        <div class="category-chip" data-cat="entertainment">Развлечения</div>
+        <div class="category-chip" data-cat="education">Обучение</div>
+    </div>
+
+    <div class="results-info">
+        <div class="results-count" id="resultsCount">Найдено видео: 0</div>
+        <div style="font-size: 13px; color:#606060;"><i class="fas fa-share-alt"></i> Нажми на карточку → видео откроется</div>
+    </div>
+
+    <div id="videoGrid" class="video-grid">
+        <!-- карточки будут динамически загружены через JS -->
+    </div>
+</div>
+
+<footer class="footer">
+    <p>🎬 Видеохостинг — смотри любимые видео. Клик по видео ведёт на оригинальный источник (YouTube).</p>
+    <p style="margin-top: 8px;">© 2025 ВидеоХаб | Все ссылки ведут на официальные видео</p>
+</footer>
+
+<script>
+    // ---------- БАЗА ДАННЫХ ВИДЕО (имитация видеохостинга) ----------
+    // При клике на карточку открывается ссылка videoUrl (переход по ссылке)
+    const videosData = [
+        {
+            id: 1,
+            title: "The Best Tech Review 2025 — гаджеты будущего",
+            channel: "TechZone",
+            views: "2.3 млн просмотров",
+            timeAgo: "3 дня назад",
+            duration: "14:22",
+            thumbnailId: "100",  // picsum id
+            videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",  // реальная ссылка (юмор)
+            category: "tech"
+        },
+        {
+            id: 2,
+            title: "Грандиозный концерт: лучшие хиты всех времён",
+            channel: "Music Live",
+            views: "8.1 млн просмотров",
+            timeAgo: "1 неделя назад",
+            duration: "1:22:45",
+            thumbnailId: "101",
+            videoUrl: "https://www.youtube.com/watch?v=9bZkp7q19f0",  // Gangnam Style
+            category: "music"
+        },
+        {
+            id: 3,
+            title: "Как создать нейросеть за 10 минут? Полный гайд",
+            channel: "AI Academy",
+            views: "654 тыс. просмотров",
+            timeAgo: "2 недели назад",
+            duration: "10:15",
+            thumbnailId: "102",
+            videoUrl: "https://www.youtube.com/watch?v=JGwWNGJdvx8",  // Shape of You
+            category: "education"
+        },
+        {
+            id: 4,
+            title: "Смешные моменты с котами | Лучшая подборка",
+            channel: "Funny Animals",
+            views: "12.3 млн просмотров",
+            timeAgo: "1 месяц назад",
+            duration: "8:47",
+            thumbnailId: "103",
+            videoUrl: "https://www.youtube.com/watch?v=YQHsXMglC9A",  // Adele Hello
+            category: "entertainment"
+        },
+        {
+            id: 5,
+            title: "Новый смартфон X100 — обзор, камера, тест батареи",
+            channel: "MobileReview",
+            views: "987 тыс. просмотров",
+            timeAgo: "5 дней назад",
+            duration: "18:30",
+            thumbnailId: "104",
+            videoUrl: "https://www.youtube.com/watch?v=K4DyBUG242c",  // Despacito
+            category: "tech"
+        },
+        {
+            id: 6,
+            title: "Уличная магия: фокусы, которые вас удивят",
+            channel: "Magic World",
+            views: "3.4 млн просмотров",
+            timeAgo: "2 месяца назад",
+            duration: "12:09",
+            thumbnailId: "105",
+            videoUrl: "https://www.youtube.com/watch?v=OPf0YbXqDm0",  // Uptown Funk
+            category: "entertainment"
+        },
+        {
+            id: 7,
+            title: "Классическая музыка для работы и учёбы | Моцарт",
+            channel: "Relax Melody",
+            views: "1.2 млн просмотров",
+            timeAgo: "3 недели назад",
+            duration: "45:12",
+            thumbnailId: "106",
+            videoUrl: "https://www.youtube.com/watch?v=fJ9rUzIMcZQ",  // Bohemian Rhapsody
+            category: "music"
+        },
+        {
+            id: 8,
+            title: "Космос: новые открытия NASA 2025",
+            channel: "Space Science",
+            views: "2.8 млн просмотров",
+            timeAgo: "6 дней назад",
+            duration: "22:03",
+            thumbnailId: "107",
+            videoUrl: "https://www.youtube.com/watch?v=6Dh-RL__uN4",  // Billie Jean
+            category: "education"
+        },
+        {
+            id: 9,
+            title: "Игры будущего: Unreal Engine 6 трейлер",
+            channel: "GameNews",
+            views: "4.5 млн просмотров",
+            timeAgo: "12 часов назад",
+            duration: "5:34",
+            thumbnailId: "108",
+            videoUrl: "https://www.youtube.com/watch?v=9bZkp7q19f0",  // для разнообразия, но оставим рабочий
+            category: "tech"
+        },
+        {
+            id: 10,
+            title: "Как научиться петь за 30 дней? Советы вокалиста",
+            channel: "Vocal Coach",
+            views: "890 тыс. просмотров",
+            timeAgo: "1 месяц назад",
+            duration: "17:21",
+            thumbnailId: "99",
+            videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            category: "education"
+        }
+    ];
+
+    // Доп. маппинг для красивых превью (используем picsum с разными id)
+    // но также добавим вариант на случай отсутствия картинки, все ID рабочие
+    // также применим функцию для получения качественного изображения 16:9
+
+    let currentCategory = "all";
+    let searchQuery = "";
+
+    // DOM элементы
+    const videoGrid = document.getElementById("videoGrid");
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const logoHome = document.getElementById("logoHome");
+    const resultsCountSpan = document.getElementById("resultsCount");
+    const categoryChips = document.querySelectorAll(".category-chip");
+
+    // Функция для получения миниатюры (реалистичное превью 16:9)
+    function getThumbnailUrl(thumbnailId) {
+        // picsum красивые фото с уникальными ID, размер 360x202 (почти 16:9)
+        return `https://picsum.photos/id/${thumbnailId}/360/202`;
+    }
+
+    // Форматирование просмотров и даты уже есть в объекте, просто выводим как есть
+    function renderVideoCards(videosArray) {
+        if (!videosArray.length) {
+            videoGrid.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-video-slash"></i>
+                    <h3>Ничего не найдено</h3>
+                    <p>Попробуйте изменить поиск или категорию</p>
+                </div>
+            `;
+            resultsCountSpan.innerText = `Найдено видео: 0`;
+            return;
+        }
+
+        resultsCountSpan.innerText = `Найдено видео: ${videosArray.length}`;
+
+        videoGrid.innerHTML = videosArray.map(video => {
+            // безопасная обработка длительности
+            const duration = video.duration || "0:00";
+            const thumbnailUrl = getThumbnailUrl(video.thumbnailId);
+            return `
+                <div class="video-card" data-url="${escapeHtml(video.videoUrl)}" data-title="${escapeHtml(video.title)}">
+                    <div class="thumbnail-wrapper">
+                        <img class="thumbnail-img" src="${thumbnailUrl}" alt="${escapeHtml(video.title)}" loading="lazy">
+                        <span class="duration-badge">${duration}</span>
+                    </div>
+                    <div class="card-info">
+                        <div class="video-title">${escapeHtml(video.title)}</div>
+                        <div class="channel-name">
+                            <i class="fas fa-circle" style="font-size: 6px;"></i> ${escapeHtml(video.channel)}
+                        </div>
+                        <div class="video-stats">
+                            <span>${escapeHtml(video.views)}</span>
+                            <span>•</span>
+                            <span>${escapeHtml(video.timeAgo)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // После отрисовки добавим обработчики кликов на каждую карточку (переход по ссылке)
+        const cards = document.querySelectorAll('.video-card');
+        cards.forEach(card => {
+            card.addEventListener('click', (e) => {
+                // Получаем ссылку из data-url
+                const url = card.getAttribute('data-url');
+                if (url && url.trim() !== "") {
+                    // Открываем ссылку в новой вкладке (переход по ссылке)
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                } else {
+                    // fallback если вдруг ссылки нет (по дефолту)
+                    console.warn("Ссылка не найдена");
+                }
+                e.stopPropagation();
+            });
+        });
+    }
+
+    // вспомогательная функция для защиты от XSS
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // Фильтрация видео по категории и поисковому запросу
+    function filterVideos() {
+        let filtered = [...videosData];
+
+        // фильтр по категории
+        if (currentCategory !== 'all') {
+            filtered = filtered.filter(v => v.category === currentCategory);
+        }
+
+        // фильтр по поисковому запросу (поиск по заголовку, каналу)
+        if (searchQuery.trim() !== '') {
+            const queryLower = searchQuery.trim().toLowerCase();
+            filtered = filtered.filter(v => 
+                v.title.toLowerCase().includes(queryLower) || 
+                v.channel.toLowerCase().includes(queryLower)
+            );
+        }
+
+        renderVideoCards(filtered);
+    }
+
+    // Обработчик поиска
+    function handleSearch() {
+        searchQuery = searchInput.value;
+        filterVideos();
+    }
+
+    // Сброс фильтров (нажатие на лого)
+    function resetFilters() {
+        currentCategory = 'all';
+        searchQuery = '';
+        searchInput.value = '';
+        // обновляем активный класс у категорий
+        categoryChips.forEach(chip => {
+            if (chip.getAttribute('data-cat') === 'all') {
+                chip.classList.add('active');
+            } else {
+                chip.classList.remove('active');
+            }
+        });
+        filterVideos();
+    }
+
+    // Изменение категории
+    function setCategory(category) {
+        currentCategory = category;
+        // обновляем UI для чипсов
+        categoryChips.forEach(chip => {
+            const chipCat = chip.getAttribute('data-cat');
+            if (chipCat === category) {
+                chip.classList.add('active');
+            } else {
+                chip.classList.remove('active');
+            }
+        });
+        filterVideos();
+    }
+
+    // Инициализация событий
+    function initEventListeners() {
+        // Поиск по нажатию кнопки
+        searchBtn.addEventListener('click', handleSearch);
+        // Поиск при вводе (с задержкой для производительности)
+        let debounceTimer;
+        searchInput.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                handleSearch();
+            }, 300);
+        });
+        // Логотип (сброс)
+        logoHome.addEventListener('click', resetFilters);
+        // Категории
+        categoryChips.forEach(chip => {
+            chip.addEventListener('click', (e) => {
+                const cat = chip.getAttribute('data-cat');
+                if (cat) {
+                    setCategory(cat);
+                }
+            });
+        });
+    }
+
+    // Дополнительно: при клике на карточку переход по ссылке (гарантия)
+    // В renderVideoCards уже добавили обработчики.
+    // Также добавим глобальную защиту от вложенных ссылок (всё работает)
+    
+    // запуск
+    function init() {
+        initEventListeners();
+        // начальная отрисовка всех видео
+        filterVideos();
+    }
+
+    init();
+</script>
+</body>
+</html>
